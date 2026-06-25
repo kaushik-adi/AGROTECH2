@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgroTech — Smart Farming Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #071024;
+      --card: rgba(11, 18, 32, 0.8);
+      --muted: #9aa6b2;
+      --accent: #1fb6ff;
+      --accent-gradient: linear-gradient(135deg, #1fb6ff, #7c5cff);
+      --glass: rgba(255, 255, 255, 0.04);
+      --glass-hover: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.06);
+      --success: #22c55e;
+      --warning: #eab308;
+      --danger: #ef4444;
+      --radius: 14px;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; transition: all 0.2s ease; }
+    
+    body { 
+      margin: 0; 
+      background: radial-gradient(circle at top right, #0a2540 0%, var(--bg) 100%); 
+      color: #e6eef6;
+      min-height: 100vh;
+    }
+
+    header { 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between;
+      padding: 20px 40px; 
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    
+    header h1 { font-size: 22px; margin: 0; color: #ffffff; }
+
+    .container { 
+      display: grid; 
+      grid-template-columns: 280px 1fr; 
+      gap: 24px; 
+      padding: 24px; 
+      max-width: 1400px; 
+      margin: 0 auto; 
+    }
+
+    /* Sidebar Navigation */
+    aside { 
+      background: var(--card); 
+      padding: 20px; 
+      border-radius: var(--radius); 
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: fit-content;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { 
+      width: 44px; height: 44px; border-radius: 12px; 
+      background: var(--accent-gradient); 
+      display: flex; align-items: center; justify-content: center; 
+      font-weight: 700; color: #fff; box-shadow: 0 4px 14px rgba(31, 182, 255, 0.3);
+    }
+
+    nav { display: flex; flex-direction: column; gap: 6px; }
+    nav button { 
+      width: 100%; background: transparent; border: 0; padding: 12px 16px; 
+      border-radius: 10px; color: var(--muted); text-align: left; cursor: pointer; 
+      font-weight: 500;
+    }
+    nav button:hover { background: var(--glass-hover); color: #fff; }
+    nav button.active { background: var(--accent-gradient); color: #fff; font-weight: 600; }
+
+    /* Single Page App Views */
+    .view-section { display: none; flex-direction: column; gap: 24px; }
+    .view-section.active { display: flex; }
+
+    /* Grid Layouts */
+    .row { display: flex; gap: 20px; flex-wrap: wrap; }
+    .card { 
+      background: var(--card); padding: 24px; border-radius: var(--radius); 
+      flex: 1; border: 1px solid var(--border); backdrop-filter: blur(8px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+    .card.fixed-sm { flex: 0 0 340px; }
+    .card.fixed-md { flex: 0 0 440px; }
+
+    /* UI Subcomponents */
+    .weather-grid { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .temp { font-size: 42px; font-weight: 800; color: #fff; margin-right: 8px;}
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    
+    .status-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 20px; 
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+    }
+    .status-good { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+    .status-fair { background: rgba(234, 179, 8, 0.15); color: var(--warning); }
+    .status-poor { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+    /* Form UI Elements */
+    .controls { display: flex; gap: 10px; margin-top: 16px; width: 100%; }
+    input, select, textarea { 
+      background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); 
+      padding: 12px; border-radius: 8px; color: #fff; width: 100%; font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+    
+    .btn { 
+      padding: 12px 20px; border-radius: 10px; border: 0; cursor: pointer; 
+      font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn.primary { background: var(--accent-gradient); color: #fff; box-shadow: 0 4px 12px rgba(124, 92, 255, 0.2); }
+    .btn.primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn.ghost { background: var(--glass); color: #fff; border: 1px solid var(--border); }
+    .btn.ghost:hover { background: var(--glass-hover); }
+    .btn.danger-text { background: transparent; color: var(--danger); }
+    .btn.danger-text:hover { background: rgba(239,68,68,0.1); }
+
+    /* List Layout & Tables */
+    table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 8px; }
+    th { padding: 12px; color: var(--muted); text-align: left; font-size: 13px; font-weight: 500; }
+    td { padding: 14px; background: rgba(255,255,255,0.01); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    td:first-child { border-left: 1px solid var(--border); border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    td:last-child { border-right: 1px solid var(--border); border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+    
+    ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 8px; line-height: 1.4; }
+
+    .chart-wrap { height: 220px; margin-top: 15px; }
+    .interactive-row { cursor: pointer; }
+    .interactive-row:hover td { background: var(--glass-hover); }
+
+    #activity-log {
+      max-height: 200px; overflow-y: auto; padding-right: 5px;
+    }
+    #activity-log div {
+      padding: 8px; border-left: 2px solid var(--accent); background: var(--glass); margin-bottom: 6px; border-radius: 0 6px 6px 0; font-size: 13px;
+    }
+
+    footer { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; }
+
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+      .card.fixed-sm, .card.fixed-md { flex: 1 1 100%; }
+      .row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">AT</div>
+      <div>
+        <h1>AgroTech OS</h1>
+        <div class="muted">Precision Farming Dashboard & Analytical Monitor</div>
+      </div>
+    </div>
+    <div id="connection-status" class="status-badge status-good">System Online</div>
+  </header>
+
+  <div class="container">
+    <aside>
+      <div>
+        <div class="muted">Farm Unit</div>
+        <strong id="farm-name" style="font-size: 16px;">HQ Alpha Fields</strong>
+        <div id="farm-loc" class="muted" style="margin-top: 2px;">New Delhi, IN</div>
+      </div>
+      
+      <nav>
+        <button class="active" data-target="view-dashboard">Dashboard</button>
+        <button data-target="view-crops">Crop Manager</button>
+        <button data-target="view-settings">Settings</button>
+      </nav>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 8px 0;">
+
+      <div>
+        <div class="muted">Telemetry Sync</div>
+        <div class="controls" style="flex-direction: column; gap: 8px; margin-top: 10px;">
+          <button class="btn primary" id="btn-get-weather">Sync Weather</button>
+          <button class="btn ghost" id="btn-use-geol">Locate Node</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="muted">Live Field Inventory</div>
+        <table id="crop-summary">
+          <tbody></tbody>
+        </table>
+      </div>
+    </aside>
+
+    <main>
+      <section id="view-dashboard" class="view-section active">
+        <div class="row">
+          <div class="card">
+            <div class="weather-grid">
+              <div>
+                <div class="muted" style="text-transform: uppercase; letter-spacing: 0.05em;">Current Climate Node</div>
+                <div style="display: flex; align-items: center; margin-top: 8px;">
+                  <div class="temp" id="temp">26°C</div>
+                  <div>
+                    <div id="weather-desc" style="font-weight: 600; text-transform: capitalize;">Scattered Clouds</div>
+                    <div id="weather-meta" class="muted">Humidity: 55% · Wind: 3.2 m/s</div>
+                  </div>
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div class="muted">Station Location</div>
+                <div id="weather-location" style="font-weight:600;">New Delhi, IN</div>
+                <div class="muted" style="margin-top: 4px;">Updated: <span id="weather-updated">Just Now</span></div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <input id="city-input" placeholder="Enter target city (e.g. Ludhiana, IN)" value="New Delhi, IN" />
+              <button class="btn primary" id="fetch-city">Query</button>
+            </div>
+
+            <div style="display: flex; gap: 16px; margin-top: 20px; flex-wrap: wrap;">
+              <div class="card" style="padding: 16px; background: rgba(0,0,0,0.2);">
+                <div class="muted">Soil Saturation</div>
+                <div style="font-weight: 700; font-size: 24px; color: var(--accent); margin-top: 4px;" id="soil-moist">-- %</div>
+                <div class="muted" style="font-size: 11px;">Active Rolling Telemetry</div>
+              </div>
+              <div class="card" style="padding: 16px; background: rgba(0,0,0,0.2);">
+                <div class="muted">Crop Health Index (NDVI)</div>
+                <div style="margin-top: 4px;" id="crop-health-badge"><span class="status-badge status-good">Good</span></div>
+                <div class="muted" style="font-size: 11px;">Computed Matrix Analytics</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card fixed-sm">
+            <div class="muted" style="text-transform: uppercase; font-weight: 600;">Harvest Engine Matrix</div>
+            <div id="harvest-suggestion" style="margin-top: 12px; font-weight: 500; min-height: 50px; line-height: 1.4;">
+              Select a field asset from the inventory to calculate harvesting optimization strategies.
+            </div>
+
+            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+              <div class="muted">Operational Directives</div>
+              <ul class="muted" style="padding-left: 16px; margin-top: 10px;">
+                <li>Cross-reference live soil moisture spikes before automated field routing.</li>
+                <li>Avoid systemic harvesting cycles if moisture readings drop past 25%.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <div class="muted" style="font-weight:600;">Hydrology Saturation History (24-Hour Cycle)</div>
+            <div class="chart-wrap"><canvas id="moist-chart"></canvas></div>
+          </div>
+          
+          <div class="card fixed-sm">
+            <div class="muted" style="font-weight:600; margin-bottom: 12px;">Dynamic Recommendations</div>
+            <ul id="recommendations" class="muted" style="padding-left: 16px;"></ul>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <div class="muted" style="font-weight: 600; margin-bottom: 10px;">Telemetry Activity Ledger</div>
+            <div id="activity-log"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-crops" class="view-section">
+        <div class="row">
+          <div class="card fixed-md">
+            <div class="muted" style="font-weight:600;">Register / Modify Field Assets</div>
+            <form id="crop-form" style="margin-top: 16px; display: grid; gap: 12px;">
+              <div>
+                <label class="muted" style="display:block; margin-bottom:4px;">Asset Identifer Label</label>
+                <input id="crop-name" placeholder="e.g. Sector 4 Wheat" required />
+              </div>
+              <div style="display: flex; gap: 12px;">
+                <div style="flex:1;">
+                  <label class="muted" style="display:block; margin-bottom:4px;">Cultivation Inception Date</label>
+                  <input id="plant-date" type="date" />
+                </div>
+                <div style="flex:1;">
+                  <label class="muted" style="display:block; margin-bottom:4px;">Botanical Variant Group</label>
+                  <select id="crop-type">
+                    <option value="wheat">Wheat (Triticum)</option>
+                    <option value="rice">Rice (Oryza sativa)</option>
+                    <option value="maize">Maize (Zea mays)</option>
+                    <option value="tomato">Tomato (Solanum lycopersicum)</option>
+                    <option value="custom">Custom Hybrid Variant</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="muted" style="display:block; margin-bottom:4px;">Field Operations & Infrastructure Logs</label>
+                <textarea id="crop-notes" rows="3" placeholder="Specify fertilizer logs, active irrigation notes, or pest telemetry..."></textarea>
+              </div>
+              <div style="display: flex; gap: 10px; margin-top: 6px;">
+                <button class="btn primary" type="submit" style="flex: 2;">Commit Asset Entry</button>
+                <button type="button" id="clear-crops" class="btn ghost" style="flex: 1;">Purge Assets</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="muted" style="font-weight:600;">Active Regulated Assets</div>
+            <table id="crop-list">
+              <thead>
+                <tr>
+                  <th>Asset Designation</th>
+                  <th>Inception Date</th>
+                  <th>Management Control Systems</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view-section">
+        <div class="card fixed-md">
+          <div class="muted" style="font-weight: 600; margin-bottom: 16px;">Core Infrastructure Configurations</div>
+          <div style="display:grid; gap: 16px;">
+            <div>
+              <label class="muted" style="display:block; margin-bottom: 6px;">Global OpenWeather Terminal Key</label>
+              <input id="setting-api-key" type="password" placeholder="Paste openweathermap token here..." />
+              <p class="muted" style="font-size: 11px; margin-top: 4px;">Leaving this blank default configures systemic simulation loops automatically.</p>
+            </div>
+            <div>
+              <button class="btn primary" id="btn-save-settings">Save Core Configurations</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>AgroTech Execution Architecture Interface Prototype. Engineered via Clean Module State Architecture.</footer>
+
+  <script>
+    /**
+     * AgroTech OS Architecture Block
+     * Cleaned, decoupled, optimized structural runtime engine.
+     */
+
+    // --- SYSTEM CONFIG & STATIC CONSTANTS ---
+    let OPENWEATHER_API_KEY = localStorage.getItem('agrotech_api_key') || '';
+    
+    const CROP_TEMPLATES = {
+      wheat: { days: 120, note: 'Harvest when structural grain vectors firm up and hydration indices settle below 13%.' },
+      rice: { days: 140, note: 'Harvest immediately when seed pods show golden reflective indexes under structural inspection.' },
+      maize: { days: 100, note: 'Harvest when plant casings dry up and core kernel sets reach hard rigidity thresholds.' },
+      tomato: { days: 70, note: 'Harvest iteratively when volumetric skin pigment indices reach uniform deep saturation.' },
+      custom: { days: 90, note: 'Standard tracking matrix active. Monitor local growth thresholds manually.' }
+    };
+
+    // --- CHART ENGINE ARCHITECTURE ---
+    const ChartManager = {
+      instance: null,
+      ctx: document.getElementById('moist-chart').getContext('2d'),
+      
+      init() {
+        const telemetryHistory = this.getHistory();
+        const structuralLabels = telemetryHistory.map((_, index) => `-${telemetryHistory.length - index - 1}h`);
+        
+        this.instance = new Chart(this.ctx, {
+          type: 'line',
+          data: {
+            labels: structuralLabels,
+            datasets: [{
+              label: 'Soil Hydrology Node Volumetric Saturation (%)',
+              data: telemetryHistory,
+              borderColor: '#1fb6ff',
+              backgroundColor: 'rgba(31, 182, 255, 0.05)',
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+              pointBackgroundColor: '#7c5cff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#e6eef6' } } },
+            scales: {
+              y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9aa6b2' } },
+              x: { grid: { display: false }, ticks: { color: '#9aa6b2' } }
+            }
+          }
+        });
+      },
+
+      getHistory() {
+        let history = JSON.parse(localStorage.getItem('agrotech_moist'));
+        if (!Array.isArray(history) || history.length === 0) {
+          history = Array.from({ length: 14 }, (_, i) => Math.round(40 + 25 * Math.sin(i / 2)));
+          localStorage.setItem('agrotech_moist', JSON.stringify(history));
+        }
+        return history;
+      },
+
+      updateRollingTelemetry() {
+        const history = this.getHistory();
+        const currentDataPoint = history[history.length - 1];
+        const drift = Math.round(Math.random() * 8 - 4);
+        const randomizedNextPoint = Math.max(5, Math.min(95, currentDataPoint + drift));
+        
+        history.push(randomizedNextPoint);
+        if (history.length > 20) history.shift();
+        
+        localStorage.setItem('agrotech_moist', JSON.stringify(history));
+        
+        if (this.instance) {
+          this.instance.data.datasets[0].data = history;
+          this.instance.data.labels = history.map((_, index) => `-${history.length - index - 1}h`);
+          this.instance.instance.update();
+        }
+        return randomizedNextPoint;
+      }
+    };
+
+    // --- APPLICATION STATE INTERFACE ---
+    const StateManager = {
+      getCrops: () => JSON.parse(localStorage.getItem('agrotech_crops')) || [],
+      saveCrops: (crops) => localStorage.setItem('agrotech_crops', JSON.stringify(crops)),
+      
+      addOrUpdateCrop(newCrop) {
+        const crops = this.getCrops();
+        const structuralIndex = crops.findIndex(c => c.name.toLowerCase() === newCrop.name.toLowerCase());
+        
+        if (structuralIndex >= 0) {
+          crops[structuralIndex] = newCrop;
+          UIController.writeLog(`Updated infrastructure metrics for: ${newCrop.name}`);
+        } else {
+          crops.push(newCrop);
+          UIController.writeLog(`Registered new agricultural field asset: ${newCrop.name}`);
+        }
+        this.saveCrops(crops);
+        UIController.hydrateViews();
+      },
+
+      deleteCrop(index) {
+        const crops = this.getCrops();
+        const extracted = crops.splice(index, 1)[0];
+        this.saveCrops(crops);
+        UIController.writeLog(`Purged asset registry profile: ${extracted.name}`);
+        UIController.hydrateViews();
+      }
+    };
+
+    // --- CLIMATE TELEMETRY API HANDLER ---
+    const WeatherAPI = {
+      async fetchByCity(cityName) {
+        if (!OPENWEATHER_API_KEY) return this.generateFallbackData(cityName, "Missing Token Protocol");
+        try {
+          const endpoints = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cityName)}&units=metric&appid=${OPENWEATHER_API_KEY}`;
+          const structuralResponse = await fetch(endpoints);
+          if (!structuralResponse.ok) throw new Error('Target Location Unreachable');
+          const schemaData = await structuralResponse.json();
+          this.parseAndApply(schemaData);
+        } catch (err) {
+          this.generateFallbackData(cityName, err.message);
+        }
+      },
+
+      async fetchByCoords(lat, lon) {
+        if (!OPENWEATHER_API_KEY) return this.generateFallbackData(`Geo-Node [${lat.toFixed(2)}, ${lon.toFixed(2)}]`, "Missing Token Protocol");
+        try {
+          const endpoints = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${OPENWEATHER_API_KEY}`;
+          const structuralResponse = await fetch(endpoints);
+          if (!structuralResponse.ok) throw new Error('Coordinates Grid offline');
+          const schemaData = await structuralResponse.json();
+          this.parseAndApply(schemaData);
+        } catch (err) {
+          this.generateFallbackData(`Coordinates Array`, err.message);
+        }
+      },
+
+      parseAndApply(data) {
+        const structuralPayload = {
+          temp: Math.round(data.main.temp),
+          desc: data.weather[0].description,
+          humidity: data.main.humidity,
+          wind: data.wind.speed,
+          name: `${data.name}, ${data.sys?.country || 'UNKN'}`,
+          condition: data.weather[0].main
+        };
+        localStorage.setItem('agrotech_last_weather', JSON.stringify(structuralPayload));
+        UIController.renderWeatherCard(structuralPayload);
+        UIController.writeLog(`Synced weather core database for: ${structuralPayload.name}`);
+      },
+
+      generateFallbackData(locationLabel, structuralErrorMsg) {
+        console.warn(`Weather Engine Fallback Active: ${structuralErrorMsg}`);
+        const staticSimulatedPayload = {
+          temp: 24,
+          desc: "Optimal Atmospheric Clearance (Simulation Active)",
+          humidity: 50,
+          wind: 4.1,
+          name: locationLabel,
+          condition: "Clear"
+        };
+        localStorage.setItem('agrotech_last_weather', JSON.stringify(staticSimulatedPayload));
+        UIController.renderWeatherCard(staticSimulatedPayload);
+        UIController.writeLog(`Simulated Engine update compiled for location: ${locationLabel}`);
+      }
+    };
+
+    // --- DOM AND CONTROLLER BRIDGE ---
+    const UIController = {
+      elements: {
+        temp: document.getElementById('temp'),
+        desc: document.getElementById('weather-desc'),
+        meta: document.getElementById('weather-meta'),
+        loc: document.getElementById('weather-location'),
+        updated: document.getElementById('weather-updated'),
+        moist: document.getElementById('soil-moist'),
+        healthBadge: document.getElementById('crop-health-badge'),
+        advisor: document.getElementById('harvest-suggestion'),
+        listBody: document.querySelector('#crop-list tbody'),
+        summaryBody: document.querySelector('#crop-summary tbody'),
+        recoms: document.getElementById('recommendations'),
+        log: document.getElementById('activity-log'),
+        cityInput: document.getElementById('city-input'),
+        apiKeyInput: document.getElementById('setting-api-key'),
+        navButtons: document.querySelectorAll('nav button'),
+        views: document.querySelectorAll('.view-section'),
+        farmLocLabel: document.getElementById('farm-loc')
+      },
+
+      init() {
+        // Form Intercepts
+        document.getElementById('crop-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          StateManager.addOrUpdateCrop({
+            name: document.getElementById('crop-name').value.trim(),
+            plantDate: document.getElementById('plant-date').value,
+            type: document.getElementById('crop-type').value,
+            notes: document.getElementById('crop-notes').value.trim()
+          });
+          e.target.reset();
+        });
+
+        document.getElementById('clear-crops').addEventListener('click', () => {
+          if (confirm('Confirm destructive reset of all recorded field inventory structures?')) {
+            localStorage.removeItem('agrotech_crops');
+            this.writeLog("System Inventory Purged completely.");
+            this.hydrateViews();
+          }
+        });
+
+        // Event Binding Matrix
+        document.getElementById('btn-get-weather').addEventListener('click', () => WeatherAPI.fetchByCity(this.elements.cityInput.value));
+        document.getElementById('fetch-city').addEventListener('click', () => WeatherAPI.fetchByCity(this.elements.cityInput.value));
+        
+        document.getElementById('btn-use-geol').addEventListener('click', () => {
+          if (!navigator.geolocation) return alert('Local client hardware lacks explicit coordinates matrix output tracking.');
+          navigator.geolocation.getCurrentPosition(
+            pos => WeatherAPI.fetchByCoords(pos.coords.latitude, pos.coords.longitude),
+            err => alert(`Infrastructure Navigation Fault: ${err.message}`)
+          );
+        });
+
+        document.getElementById('btn-save-settings').addEventListener('click', () => {
+          OPENWEATHER_API_KEY = this.elements.apiKeyInput.value.trim();
+          localStorage.setItem('agrotech_api_key', OPENWEATHER_API_KEY);
+          this.writeLog("Security parameters updated. Restructuring token vectors.");
+          alert('Core parameters initialized successfully.');
+        });
+
+        // Tab Navigation Systems Engine (SPA Switching Matrix)
+        this.elements.navButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.elements.navButtons.forEach(b => b.classList.remove('active'));
+            this.elements.views.forEach(v => v.classList.remove('active'));
+            
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.target).classList.add('active');
+          });
+        });
+
+        // Initialize Form State
+        this.elements.apiKeyInput.value = OPENWEATHER_API_KEY;
+        
+        // Populate standard defaults if storage metrics are blank
+        if (!localStorage.getItem('agrotech_crops')) {
+          localStorage.setItem('agrotech_crops', JSON.stringify([
+            { name: 'Sector Alpha Wheat', plantDate: new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10), type: 'wheat', notes: 'Hydration parameters stable.' },
+            { name: 'Grid Cluster 2 Tomatoes', plantDate: new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10), type: 'tomato', notes: 'Pest matrix scanning showing nominal values.' }
+          ]));
+        }
+      },
+
+      writeLog(text) {
+        const structuralTimestamp = new Date().toLocaleTimeString();
+        this.elements.log.insertAdjacentHTML('afterbegin', `<div><strong>[${structuralTimestamp}]</strong> ${text}</div>`);
+      },
+
+      calculateAssetDevelopment(type, inceptionDate) {
+        if (!inceptionDate) return { badge: `<span class="status-badge status-fair">Unset</span>`, text: 'Pending Inception' };
+        const elapsedDays = Math.floor((Date.now() - new Date(inceptionDate)) / 86400000);
+        const lifecycleSpecs = CROP_TEMPLATES[type] || CROP_TEMPLATES.custom;
+        const ratio = elapsedDays / lifecycleSpecs.days;
+
+        if (ratio < 0.3) return { badge: `<span class="status-badge status-fair">Early Dev</span>`, text: 'Early Matrix Growth' };
+        if (ratio < 0.73) return { badge: `<span class="status-badge status-good">Maturing</span>`, text: 'Vegetative Loop Phase' };
+        if (ratio < 1.02) return { badge: `<span class="status-good" style="padding:4px 8px; border-radius:10px;">Optimal Harvest Window</span>`, text: 'Maturity Threshold Reached' };
+        return { badge: `<span class="status-badge status-poor">Overripe</span>`, text: 'Critical Life-cycle Deflection' };
+      },
+
+      hydrateViews() {
+        const crops = StateManager.getCrops();
+        this.elements.listBody.innerHTML = '';
+        this.elements.summaryBody.innerHTML = '';
+
+        crops.forEach((crop, index) => {
+          const devMetrics = this.calculateAssetDevelopment(crop.type, crop.plantDate);
+          
+          // Render Main Interactive Grid Table
+          const listRow = document.createElement('tr');
+          listRow.className = "interactive-row";
+          listRow.innerHTML = `
+            <td><strong>${crop.name}</strong><div class="muted">${crop.type.toUpperCase()} - ${crop.notes || 'No operational exceptions log.'}</div></td>
+            <td>${crop.plantDate ? new Date(crop.plantDate).toLocaleDateString() : '—'}</td>
+            <td>
+              <button class="btn ghost" style="padding:6px 12px; font-size:12px;" onclick="UIController.setEditTarget(${index})">Edit Parameters</button>
+              <button class="btn danger-text" style="padding:6px 12px; font-size:12px;" onclick="StateManager.deleteCrop(${index})">Purge</button>
+            </td>
+          `;
+          this.elements.listBody.appendChild(listRow);
+
+          // Render Sidebar Live Widget Content
+          const dynamicSummaryRow = document.createElement('tr');
+          dynamicSummaryRow.className = "interactive-row";
+          dynamicSummaryRow.innerHTML = `<td><strong>${crop.name}</strong></td><td style="text-align:right;">${devMetrics.badge}</td>`;
+          dynamicSummaryRow.addEventListener('click', () => this.generateAdvisoryForecast(crop));
+          this.elements.summaryBody.appendChild(dynamicSummaryRow);
+        });
+      },
+
+      setEditTarget(index) {
+        const crop = StateManager.getCrops()[index];
+        document.getElementById('crop-name').value = crop.name;
+        document.getElementById('plant-date').value = crop.plantDate || '';
+        document.getElementById('crop-type').value = crop.type || 'custom';
+        document.getElementById('crop-notes').value = crop.notes || '';
+        
+        // Jump viewport target directly focus onto editing wrapper elements
+        document.querySelector('[data-target="view-crops"]').click();
+        document.getElementById('crop-name').focus();
+      },
+
+      generateAdvisoryForecast(crop) {
+        if (!crop) return;
+        const targetSpecs = CROP_TEMPLATES[crop.type] || CROP_TEMPLATES.custom;
+        const totalDurationDays = crop.plantDate ? Math.floor((Date.now() - new Date(crop.plantDate)) / 86400000) : null;
+        
+        let stringContentBlock = "";
+        if (totalDurationDays !== null) {
+          const calculatedRemainingTime = targetSpecs.days - totalDurationDays;
+          stringContentBlock = calculatedRemainingTime <= 0 
+            ? `<strong>${crop.name} Optimization Complete:</strong> Target limits breached (${totalDurationDays} days active development cycle). Strategy: ${targetSpecs.note}`
+            : `<strong>${crop.name} Dynamic Matrix Metrics:</strong> Asset has compiled ${totalDurationDays} operational runtime days. ${calculatedRemainingTime} days remain before reaching ideal growth curves. Rule: ${targetSpecs.note}`;
+        } else {
+          stringContentBlock = `Cannot parse analytical predictions for ${crop.name}. Supply structural plant date matrices to run optimization algorithms.`;
+        }
+        this.elements.advisor.innerHTML = stringContentBlock;
+      },
+
+      renderWeatherCard(weatherState) {
+        this.elements.temp.textContent = `${weatherState.temp}°C`;
+        this.elements.desc.textContent = weatherState.desc;
+        this.elements.meta.textContent = `Humidity: ${weatherState.humidity}% · Wind: ${weatherState.wind} m/s`;
+        this.elements.loc.textContent = weatherState.name;
+        this.elements.farmLocLabel.textContent = weatherState.name;
+        this.elements.updated.textContent = new Date().toLocaleTimeString();
+
+        // Process analytical structural decisions based on core telemetry inputs
+        const cachedSoilHistory = JSON.parse(localStorage.getItem('agrotech_moist')) || [50];
+        const primarySoilHydrationMetric = cachedSoilHistory[cachedSoilHistory.length - 1];
+        
+        this.elements.moist.textContent = `${primarySoilHydrationMetric} %`;
+
+        // Calculate dynamic analytical NDVI index ranges
+        let aggregateMatrixHealthValue = 100;
+        if (weatherState.temp > 35 || weatherState.temp < 12) aggregateMatrixHealthValue -= 20;
+        if (primarySoilHydrationMetric < 25 || primarySoilHydrationMetric > 85) aggregateMatrixHealthValue -= 35;
+
+        let badgeOutputSchema = "";
+        if (aggregateMatrixHealthValue > 70) badgeOutputSchema = '<span class="status-badge status-good">Optimal (NDVI > 0.8)</span>';
+        else if (aggregateMatrixHealthValue > 40) badgeOutputSchema = '<span class="status-badge status-fair">Stressed (NDVI 0.4 - 0.7)</span>';
+        else badgeOutputSchema = '<span class="status-badge status-poor">Critical Degradation</span>';
+        
+        this.elements.healthBadge.innerHTML = badgeOutputSchema;
+
+        // Formulate actionable data transformations recommendations strings Array
+        const dynamicRecommendationsQueue = [];
+        if (weatherState.condition.toLowerCase().includes('rain')) {
+          dynamicRecommendationsQueue.push('Hydrologic Surge Imminent: Halt active machinery configurations to maintain topsoil compaction levels.');
+        }
+        if (weatherState.temp > 33) {
+          dynamicRecommendationsQueue.push('Thermal Spike Exception: Execute hydration cycles during early morning windows.');
+        }
+        if (primarySoilHydrationMetric < 30) {
+          dynamicRecommendationsQueue.push('Desiccation Critical Warning: Root moisture dropping below historical baseline parameters.');
+        }
+        if (dynamicRecommendationsQueue.length === 0) {
+          dynamicRecommendationsQueue.push('All parameters operating within high confidence intervals. Maintain current directive settings.');
+        }
+
+        this.elements.recoms.innerHTML = dynamicRecommendationsQueue.map(item => `<li>${item}</li>`).join('');
+      }
+    };
+
+    // --- MAIN INITIALIZATION HOOK ---
+    document.addEventListener('DOMContentLoaded', () => {
+      ChartManager.init();
+      UIController.init();
+      UIController.hydrateViews();
+
+      // Read baseline storage matrices or fall back to default geographical parameters
+      const defaultDataSyncSelector = UIController.elements.cityInput.value || "New Delhi, IN";
+      WeatherAPI.fetchByCity(defaultDataSyncSelector);
+
+      // Instatitate background real-time simulation interval systems looping cycles
+      setInterval(() => {
+        const instantMoistureValue = ChartManager.updateRollingTelemetry();
+        const fallbackCachedWeather = JSON.parse(localStorage.getItem('agrotech_last_weather')) || { temp: 24, desc: "Clear", humidity: 50, wind: 4, name: "Local Workspace Network", condition: "Clear" };
+        
+        // Feed real-time streaming charts telemetry data directly into view engines
+        UIController.renderWeatherCard(fallbackCachedWeather);
+      }, 5000);
+    });
+  </script>
+</body>
+</html>
